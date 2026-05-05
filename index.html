@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MathLab Quiz Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy-deep:#080f1e; --navy:#0d1a30; --navy-card:#111e35;
+  --navy-mid:#162540;  --navy-lite:#1e304f; --navy-bdr:#253c5e;
+  --gold:#c9a227; --gold-hi:#f0c040; --gold-lo:#7a621a;
+  --gold-glow:rgba(201,162,39,.18);
+  --white:#edf2fa; --txt:#ccdaee; --txt-m:#5e7fa0;
+  --green:#4caf7a; --red:#e05555;
+  --radius:12px; --shadow:0 6px 30px rgba(0,0,0,.35); --trans:.18s ease;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Nunito',sans-serif;background:var(--navy-deep);color:var(--txt);min-height:100vh;line-height:1.65}
+button{cursor:pointer;font-family:'Nunito',sans-serif}
+input,select,textarea{font-family:'Nunito',sans-serif}
+h1,h2,h3,h4{font-family:'Cinzel',serif;font-weight:600}
+h1{font-size:clamp(1.6rem,4vw,2.4rem);color:var(--gold-hi)}
+h2{font-size:1.45rem;color:var(--white)}
+h3{font-size:1.1rem;color:var(--white)}
+
+/* ── Navbar ── */
+#navbar{background:var(--navy);border-bottom:2px solid var(--gold-lo);position:sticky;top:0;z-index:200;box-shadow:0 2px 24px rgba(0,0,0,.5)}
+.nav-inner{max-width:1160px;margin:0 auto;padding:0 1.5rem;height:62px;display:flex;align-items:center;justify-content:space-between}
+.nav-logo{font-family:'Cinzel',serif;font-weight:700;font-size:1.35rem;color:var(--gold-hi);display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.nav-logo .sym{font-size:1.9rem;line-height:1}
+.nav-links{display:flex;align-items:center;gap:.6rem}
+.nav-btn{background:none;border:none;color:var(--txt-m);font-size:.88rem;font-weight:700;padding:7px 14px;border-radius:7px;transition:var(--trans)}
+.nav-btn:hover{color:var(--gold-hi);background:var(--gold-glow)}
+.nav-btn.admin-btn{border:1px solid var(--gold-lo);color:var(--gold)}
+.nav-btn.admin-btn:hover{border-color:var(--gold)}
+
+/* ── Layout ── */
+.main{max-width:1160px;margin:0 auto;padding:2.5rem 1.5rem 4rem}
+.card{background:var(--navy-card);border:1px solid var(--navy-bdr);border-radius:var(--radius);padding:1.6rem;box-shadow:var(--shadow)}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 22px;border-radius:8px;font-size:.9rem;font-weight:700;border:none;transition:var(--trans)}
+.btn-primary{background:var(--gold);color:var(--navy-deep)}
+.btn-primary:hover{background:var(--gold-hi);transform:translateY(-1px);box-shadow:0 6px 18px rgba(201,162,39,.35)}
+.btn-primary:disabled{opacity:.5;transform:none;box-shadow:none;cursor:not-allowed}
+.btn-secondary{background:var(--navy-mid);color:var(--txt);border:1px solid var(--navy-bdr)}
+.btn-secondary:hover{background:var(--navy-lite);border-color:var(--gold-lo)}
+.btn-secondary:disabled{opacity:.4;cursor:not-allowed}
+.btn-danger{background:rgba(224,85,85,.12);color:var(--red);border:1px solid rgba(224,85,85,.3)}
+.btn-danger:hover{background:rgba(224,85,85,.22)}
+.btn-sm{padding:6px 13px;font-size:.8rem}
+.btn-full{width:100%}
+
+/* ── Forms ── */
+.fg{margin-bottom:1.2rem}
+.lbl{display:block;font-size:.78rem;font-weight:700;color:var(--txt-m);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.45rem}
+.inp,.sel,.tex{width:100%;background:var(--navy-mid);border:1px solid var(--navy-bdr);border-radius:8px;padding:10px 14px;color:var(--white);font-size:.95rem;transition:var(--trans);outline:none}
+.inp:focus,.sel:focus,.tex:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-glow)}
+.sel option{background:var(--navy)}
+.tex{resize:vertical;min-height:80px}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+
+/* ── Alerts ── */
+.alert{padding:12px 16px;border-radius:8px;font-size:.9rem;margin-bottom:1rem}
+.alert-err{background:rgba(224,85,85,.12);border:1px solid rgba(224,85,85,.3);color:#ff8a8a}
+.alert-ok{background:rgba(76,175,122,.12);border:1px solid rgba(76,175,122,.3);color:#80e0a8}
+.alert-inf{background:rgba(201,162,39,.1);border:1px solid rgba(201,162,39,.25);color:var(--gold-hi)}
+
+/* ── Quiz Grid ── */
+.quiz-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:1.4rem;margin-top:2rem}
+.qcard{position:relative;cursor:pointer;border-radius:var(--radius);overflow:hidden;background:var(--navy-card);border:1px solid var(--navy-bdr);padding:1.5rem;box-shadow:var(--shadow);transition:var(--trans)}
+.qcard:hover{border-color:var(--gold-lo);transform:translateY(-2px)}
+.qcard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--gold-lo),var(--gold-hi))}
+.qcard.mathlab::before{background:linear-gradient(90deg,#7a621a,var(--gold-hi),#7a621a)}
+
+/* ── Badges ── */
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:20px;margin-bottom:.7rem}
+.bdg-open{background:rgba(76,175,122,.15);color:var(--green);border:1px solid rgba(76,175,122,.3)}
+.bdg-mathlab{background:rgba(201,162,39,.15);color:var(--gold-hi);border:1px solid rgba(201,162,39,.3)}
+
+.qmeta{display:flex;gap:1rem;font-size:.8rem;color:var(--txt-m);margin:.8rem 0 1.1rem;flex-wrap:wrap}
+
+/* ── Hero ── */
+.hero{text-align:center;padding:2.5rem 0 1.5rem}
+.hero p{color:var(--txt-m);font-size:1.05rem;margin-top:.5rem;max-width:500px;margin-inline:auto}
+
+/* ── Loading ── */
+.loading{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:220px;gap:1rem;color:var(--txt-m);font-size:.9rem}
+.spin{width:38px;height:38px;border:3px solid var(--navy-bdr);border-top-color:var(--gold);border-radius:50%;animation:spin .75s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Progress Bar ── */
+.pbar{height:6px;background:var(--navy-bdr);border-radius:3px;overflow:hidden;margin-bottom:1.8rem}
+.pfill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--gold-lo),var(--gold-hi));transition:width .3s ease}
+
+/* ── Timer ── */
+.timer{text-align:center;font-family:'Cinzel',serif;font-size:1.55rem;color:var(--gold-hi);margin-bottom:1.4rem}
+.timer.danger{color:var(--red);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+/* ── Question Media ── */
+.q-num{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--txt-m);margin-bottom:.4rem}
+.q-text{font-size:1.12rem;color:var(--white);margin-bottom:1.4rem;line-height:1.75}
+.q-media{border-radius:8px;overflow:hidden;margin-bottom:1.3rem}
+.q-media img{width:100%;height:auto;object-fit:contain;max-height:380px}
+.q-media iframe{width:100%;height:290px;border:none}
+
+/* ── MCQ ── */
+.mcq-list{display:flex;flex-direction:column;gap:.7rem}
+.mcq-opt{display:flex;align-items:center;gap:12px;padding:13px 17px;border-radius:10px;border:2px solid var(--navy-bdr);background:var(--navy-mid);cursor:pointer;transition:var(--trans)}
+.mcq-opt:hover{border-color:var(--gold-lo);background:var(--gold-glow)}
+.mcq-opt.sel{border-color:var(--gold);background:var(--gold-glow);color:var(--gold-hi)}
+.mcq-opt.ok{border-color:var(--green);background:rgba(76,175,122,.1)}
+.mcq-opt.ng{border-color:var(--red);background:rgba(224,85,85,.1)}
+.mcq-letter{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.88rem;background:var(--navy-bdr);flex-shrink:0;transition:var(--trans)}
+.mcq-opt.sel .mcq-letter{background:var(--gold);color:var(--navy-deep)}
+.mcq-opt.ok  .mcq-letter{background:var(--green);color:#fff}
+.mcq-opt.ng  .mcq-letter{background:var(--red);color:#fff}
+
+/* ── Quiz Nav ── */
+.q-nav{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-top:2rem}
+.q-nav-mid{color:var(--txt-m);font-size:.85rem}
+
+/* ── Results ── */
+.results-wrap{max-width:720px;margin:0 auto}
+.score-center{text-align:center;margin-bottom:2.5rem}
+.score-ring{width:155px;height:155px;border-radius:50%;border:5px solid var(--gold);display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto 1.3rem;background:rgba(201,162,39,.06)}
+.score-pct{font-family:'Cinzel',serif;font-size:2.6rem;font-weight:700;color:var(--gold-hi);line-height:1}
+.score-lbl{font-size:.8rem;color:var(--txt-m)}
+.score-grade{font-size:1.2rem;color:var(--gold-hi);font-family:'Cinzel',serif;margin-bottom:.25rem}
+.score-detail{color:var(--txt-m);font-size:.9rem}
+.res-item{border-bottom:1px solid var(--navy-bdr);padding:1.15rem 0}
+.res-item:last-child{border-bottom:none}
+.res-status{display:flex;align-items:center;gap:7px;font-weight:700;font-size:.88rem;margin-bottom:.4rem}
+.res-ok{color:var(--green)}
+.res-ng{color:var(--red)}
+.exp-box{background:rgba(201,162,39,.07);border:1px solid var(--gold-lo);border-radius:8px;padding:11px 14px;margin-top:.7rem;font-size:.88rem;color:var(--txt-m)}
+.exp-box strong{color:var(--gold)}
+
+/* ── Admin Table ── */
+.atbl{width:100%;border-collapse:collapse;font-size:.88rem}
+.atbl th{background:var(--navy-mid);padding:11px 15px;text-align:left;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--txt-m);border-bottom:2px solid var(--navy-bdr)}
+.atbl td{padding:13px 15px;border-bottom:1px solid var(--navy-bdr);vertical-align:middle}
+.atbl tr:hover td{background:rgba(255,255,255,.015)}
+.tag{display:inline-block;padding:2px 9px;border-radius:5px;font-size:.72rem;font-weight:800;text-transform:uppercase}
+.tag-on{background:rgba(76,175,122,.15);color:var(--green)}
+.tag-off{background:rgba(100,100,120,.15);color:var(--txt-m)}
+
+/* ── Stats ── */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1rem;margin-bottom:2rem}
+.stat-card{background:var(--navy-card);border:1px solid var(--navy-bdr);border-radius:10px;padding:1.2rem;text-align:center}
+.stat-val{font-family:'Cinzel',serif;font-size:2rem;color:var(--gold-hi)}
+.stat-lbl{font-size:.75rem;color:var(--txt-m);text-transform:uppercase;letter-spacing:.05em}
+
+/* ── Question Builder ── */
+.qb-card{background:var(--navy-mid);border:1px solid var(--navy-bdr);border-radius:10px;padding:1.2rem;margin-bottom:.9rem}
+.qb-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+.opt-row{display:flex;align-items:center;gap:.75rem;margin-bottom:.45rem}
+.opt-radio{accent-color:var(--gold);width:16px;height:16px;flex-shrink:0}
+.opt-letter{font-weight:800;color:var(--txt-m);min-width:18px;font-size:.9rem}
+
+/* ── CSV Drop ── */
+.csv-drop{border:2px dashed var(--navy-bdr);border-radius:10px;padding:1.8rem;text-align:center;cursor:pointer;transition:var(--trans);color:var(--txt-m)}
+.csv-drop:hover{border-color:var(--gold-lo);color:var(--txt)}
+.csv-drop.drag-over{border-color:var(--gold);background:var(--gold-glow)}
+
+/* ── Toast ── */
+.toast{position:fixed;bottom:22px;right:22px;background:var(--navy-card);border:1px solid var(--navy-bdr);border-left:4px solid var(--gold);padding:13px 18px;border-radius:8px;font-size:.88rem;box-shadow:var(--shadow);z-index:9999;max-width:290px;animation:toastIn .25s ease}
+.toast.ok{border-left-color:var(--green)}
+.toast.err{border-left-color:var(--red)}
+@keyframes toastIn{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* ── Empty State ── */
+.empty{text-align:center;padding:3.5rem 2rem;color:var(--txt-m)}
+.empty-ico{font-size:3rem;margin-bottom:.9rem}
+.empty h3{font-family:'Nunito',sans-serif;font-weight:600;color:var(--txt-m)}
+hr{border:none;border-top:1px solid var(--navy-bdr);margin:1.4rem 0}
+
+/* ── Responsive ── */
+@media(max-width:700px){
+  .main{padding:1.5rem 1rem 3rem}
+  h1{font-size:1.5rem}
+  .frow{grid-template-columns:1fr}
+  .quiz-grid{grid-template-columns:1fr}
+  .nav-inner{padding:0 1rem}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .hide-m{display:none}
+}
+@media(max-width:480px){
+  .q-nav{flex-wrap:wrap}
+  .q-nav .btn{flex:1}
+}
+</style>
+</head>
+<body>
+
+<div id="navbar"></div>
+<div id="app"><div class="main"><div class="loading"><div class="spin"></div></div></div></div>
+
+<script>
+// ================================================================
+// STATE & CONFIG
+// ================================================================
+const A = {
+  scriptUrl: localStorage.getItem('ml_url') || '',
+  adminPw:   sessionStorage.getItem('ml_pw') || '',
+  s: {
+    quizzes:[], currentQuiz:null, qIdx:0, answers:[],
+    startTime:null, student:null, timeLeft:0, timerID:null,
+    lastRes:null, adminQuizzes:[], editQuiz:null, editQs:[], editStudents:[]
+  }
+};
+
+// ================================================================
+// UTILITIES
+// ================================================================
+const $  = id => document.getElementById(id);
+const render = (id, html) => { const e=$(id); if(e) e.innerHTML=html; };
+
+function toast(msg, type='') {
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3800);
+}
+
+function esc(s) {
+  return String(s ?? '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+
+function fmtTime(s) {
+  return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+}
+
+function ytId(url) {
+  const m = (url||'').match(/(?:v=|youtu\.be\/|embed\/)([^&?#\s]{11})/);
+  return m ? m[1] : '';
+}
+
+function csvParse(text) {
+  return text.split('\n')
+    .map(l => l.trim()).filter(Boolean).slice(1)
+    .map(line => {
+      const p = line.split(',').map(c => c.trim().replace(/^"|"$/g,''));
+      return { indexNumber: p[0], studentName: p[1] || '' };
+    })
+    .filter(r => r.indexNumber);
+}
+
+function navigate(path) { window.location.hash = path; }
+
+// ================================================================
+// API
+// ================================================================
+async function apiGet(action, params={}) {
+  if (!A.scriptUrl) throw new Error('No script URL configured');
+  const url = new URL(A.scriptUrl);
+  url.searchParams.set('action', action);
+  Object.entries(params).forEach(([k,v]) => url.searchParams.set(k, String(v)));
+  const r = await fetch(url.toString());
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+async function apiPost(action, data={}) {
+  if (!A.scriptUrl) throw new Error('No script URL configured');
+  const r = await fetch(A.scriptUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action, ...data })
+  });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+// ================================================================
+// ROUTER
+// ================================================================
+window.addEventListener('hashchange', route);
+window.addEventListener('load', route);
+
+async function route() {
+  if (!A.scriptUrl) { showSetup(); return; }
+  navBar();
+  const h     = window.location.hash.replace('#','').replace(/^\//,'');
+  const parts = h.split('/').filter(Boolean);
+  const p     = parts[0] || 'home';
+
+  if (!p || p === 'home')                         await showHome();
+  else if (p === 'quiz'    && parts[1])            await showQuizStart(parts[1]);
+  else if (p === 'mathlab' && parts[1])            await showMathLab(parts[1]);
+  else if (p === 'take')                            showTaking();
+  else if (p === 'results')                         showResults();
+  else if (p === 'setup')                           showSetup();
+  else if (p === 'admin') {
+    if (!parts[1]) {
+      if (!A.adminPw) { navigate('/admin/login'); return; }
+      await showDash();
+    } else if (parts[1] === 'login')               showLogin();
+    else if (parts[1] === 'quiz') {
+      if (parts[2] === 'new')                       showEditor(null);
+      else if (parts[3] === 'edit')                 await showEditor(parts[2]);
+      else if (parts[3] === 'analytics')            await showAnalytics(parts[2]);
+    }
+  } else await showHome();
+}
+
+// ================================================================
+// NAVBAR
+// ================================================================
+function navBar() {
+  $('navbar').innerHTML = `<div class="nav-inner">
+    <div class="nav-logo" onclick="navigate('/home')">
+      <span class="sym">∫</span> MathLab
+    </div>
+    <div class="nav-links">
+      <button class="nav-btn hide-m" onclick="navigate('/home')">Quizzes</button>
+      ${A.adminPw
+        ? `<button class="nav-btn" onclick="navigate('/admin')">Dashboard</button>
+           <button class="nav-btn" onclick="adminLogout()">Logout</button>`
+        : `<button class="nav-btn admin-btn" onclick="navigate('/admin/login')">Admin</button>`}
+    </div>
+  </div>`;
+}
+
+function adminLogout() {
+  A.adminPw = '';
+  sessionStorage.removeItem('ml_pw');
+  navigate('/home');
+  toast('Logged out');
+}
+
+// ================================================================
+// SETUP SCREEN
+// ================================================================
+function showSetup() {
+  $('navbar').innerHTML = `<div class="nav-inner">
+    <div class="nav-logo"><span class="sym">∫</span> MathLab</div>
+  </div>`;
+  $('app').innerHTML = `<div class="main">
+    <div style="max-width:480px;margin:3rem auto">
+      <div class="card">
+        <div style="text-align:center;font-size:3rem;margin-bottom:1rem">📐</div>
+        <h2 style="text-align:center;margin-bottom:.5rem">Connect Your Backend</h2>
+        <p style="color:var(--txt-m);text-align:center;margin-bottom:1.8rem;font-size:.9rem">
+          Paste your Google Apps Script Web App URL to connect the platform to your Google Sheets database.
+        </p>
+        <div class="fg">
+          <label class="lbl">Apps Script Web App URL</label>
+          <input class="inp" id="su-url" type="url"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            value="${esc(A.scriptUrl)}"
+            onkeypress="if(event.key==='Enter')saveSetup()">
+        </div>
+        <button class="btn btn-primary btn-full" onclick="saveSetup()">Connect Platform</button>
+        <p style="text-align:center;color:var(--txt-m);font-size:.78rem;margin-top:1rem">
+          See README.md for step-by-step setup instructions.
+        </p>
+        ${A.scriptUrl ? `<div style="text-align:center;margin-top:.8rem">
+          <button class="btn btn-secondary btn-sm" onclick="navigate('/home')">← Back to Quizzes</button>
+        </div>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+function saveSetup() {
+  const url = ($('su-url')||{}).value?.trim();
+  if (!url || !url.includes('script.google.com')) {
+    toast('Please enter a valid Apps Script URL', 'err'); return;
+  }
+  A.scriptUrl = url;
+  localStorage.setItem('ml_url', url);
+  navigate('/home');
+}
+
+// ================================================================
+// HOME — QUIZ LIST
+// ================================================================
+async function showHome() {
+  $('app').innerHTML = `<div class="main">
+    <div class="hero">
+      <h1>MathLab Quizzes</h1>
+      <p>Test your knowledge with our interactive quiz platform</p>
+    </div>
+    <div class="loading"><div class="spin"></div></div>
+  </div>`;
+  try {
+    const d = await apiGet('getQuizzes');
+    if (!d.success) throw new Error(d.error);
+    A.s.quizzes = d.quizzes || [];
+    paintHome();
+  } catch(e) {
+    $('app').innerHTML = `<div class="main">
+      <div class="hero"><h1>MathLab Quizzes</h1></div>
+      <div class="alert alert-err">
+        Could not load quizzes: ${esc(e.message)}.
+        <a href="#" onclick="showHome()" style="color:inherit;text-decoration:underline;margin-left:.5rem">Retry</a>
+      </div>
+    </div>`;
+  }
+}
+
+function paintHome() {
+  const qs = A.s.quizzes;
+  const heroHtml = `<div class="hero">
+    <h1>MathLab Quizzes</h1>
+    <p>Test your knowledge with our interactive quiz platform</p>
+  </div>`;
+  if (!qs.length) {
+    $('app').innerHTML = `<div class="main">${heroHtml}
+      <div class="empty">
+        <div class="empty-ico">📋</div>
+        <h3>No quizzes available yet</h3>
+        <p style="margin-top:.5rem">Check back later or ask your tutor to create a quiz.</p>
+      </div>
+    </div>`;
+    return;
+  }
+  const cards = qs.map(q => `
+    <div class="qcard ${q.category==='MathLab'?'mathlab':''}" onclick="go('${esc(q.id)}','${esc(q.category)}')">
+      <div class="badge ${q.category==='MathLab'?'bdg-mathlab':'bdg-open'}">
+        ${q.category==='MathLab'?'🔒 MathLab':'🌐 Open'}
+      </div>
+      <h3>${esc(q.title)}</h3>
+      <p style="color:var(--txt-m);font-size:.9rem;margin:.4rem 0 0">${esc(q.description||'')}</p>
+      <div class="qmeta">
+        <span>⏱ ${q.timeLimit>0?q.timeLimit+' min':'Untimed'}</span>
+        <span>🔁 ${q.attemptLimit>0?q.attemptLimit+' attempt'+(q.attemptLimit>1?'s':''):'Unlimited'}</span>
+      </div>
+      <button class="btn btn-primary btn-sm">
+        ${q.category==='MathLab'?'Verify & Start →':'Start Quiz →'}
+      </button>
+    </div>`).join('');
+  $('app').innerHTML = `<div class="main">${heroHtml}
+    <div class="quiz-grid">${cards}</div>
+  </div>`;
+}
+
+function go(id, cat) {
+  if (cat === 'MathLab') navigate(`/mathlab/${id}`);
+  else navigate(`/quiz/${id}`);
+}
+
+// ================================================================
+// OPEN QUIZ START
+// ================================================================
+async function showQuizStart(id) {
+  $('app').innerHTML = `<div class="main"><div class="loading"><div class="spin"></div></div></div>`;
+  try {
+    const d = await apiGet('getQuiz', {id});
+    if (!d.success) throw new Error(d.error);
+    A.s.currentQuiz = d.quiz;
+    A.s.student = null;
+    const q = d.quiz;
+    $('app').innerHTML = `<div class="main">
+      <div style="max-width:580px;margin:0 auto">
+        <div class="card">
+          <div class="badge bdg-open">🌐 Open Quiz</div>
+          <h2 style="margin:.5rem 0 1rem">${esc(q.title)}</h2>
+          <p style="color:var(--txt-m);margin-bottom:1.5rem">${esc(q.description||'')}</p>
+          <div class="qmeta" style="font-size:.95rem;margin-bottom:1.4rem">
+            <span>📝 ${(q.questions||[]).length} question${(q.questions||[]).length!==1?'s':''}</span>
+            ${q.timeLimit>0?`<span>⏱ ${q.timeLimit} minutes</span>`:''}
+            ${q.attemptLimit>0?`<span>🔁 Max ${q.attemptLimit} attempt${q.attemptLimit>1?'s':''}</span>`:''}
+          </div>
+          <div class="fg">
+            <label class="lbl">Your Name (optional)</label>
+            <input class="inp" id="st-name" type="text" placeholder="Enter your name"
+              onkeypress="if(event.key==='Enter')beginOpen()">
+          </div>
+          <div style="display:flex;gap:.8rem">
+            <button class="btn btn-secondary" onclick="navigate('/home')">← Back</button>
+            <button class="btn btn-primary" style="flex:1" onclick="beginOpen()">Start Quiz →</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  } catch(e) {
+    $('app').innerHTML = `<div class="main">
+      <div class="alert alert-err">${esc(e.message)}</div>
+      <button class="btn btn-secondary" style="margin-top:1rem" onclick="navigate('/home')">← Back</button>
+    </div>`;
+  }
+}
+
+function beginOpen() {
+  const name = ($('st-name')||{}).value?.trim() || 'Anonymous';
+  A.s.student = { index:'', name };
+  startTaking();
+}
+
+// ================================================================
+// MATHLAB — INDEX VERIFICATION
+// ================================================================
+async function showMathLab(id) {
+  $('app').innerHTML = `<div class="main"><div class="loading"><div class="spin"></div></div></div>`;
+  try {
+    const d = await apiGet('getQuiz', {id});
+    if (!d.success) throw new Error(d.error);
+    A.s.currentQuiz = d.quiz;
+    $('app').innerHTML = `<div class="main">
+      <div style="max-width:480px;margin:0 auto">
+        <div class="card">
+          <div class="badge bdg-mathlab">🔒 MathLab Quiz</div>
+          <h2 style="margin:.5rem 0 1rem">${esc(d.quiz.title)}</h2>
+          <p style="color:var(--txt-m);margin-bottom:1.4rem">${esc(d.quiz.description||'')}</p>
+          <div class="alert alert-inf">This is a restricted in-class quiz. Enter your student index number to access it.</div>
+          <div id="v-msg"></div>
+          <div class="fg" style="margin-top:.8rem">
+            <label class="lbl">Student Index Number</label>
+            <input class="inp" id="st-idx" type="text" placeholder="e.g. MLQ2024001"
+              onkeypress="if(event.key==='Enter')verifyIdx('${esc(id)}')">
+          </div>
+          <div style="display:flex;gap:.8rem">
+            <button class="btn btn-secondary" onclick="navigate('/home')">← Back</button>
+            <button class="btn btn-primary" style="flex:1" id="vbtn" onclick="verifyIdx('${esc(id)}')">Verify & Enter →</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  } catch(e) {
+    $('app').innerHTML = `<div class="main">
+      <div class="alert alert-err">${esc(e.message)}</div>
+      <button class="btn btn-secondary" style="margin-top:1rem" onclick="navigate('/home')">← Back</button>
+    </div>`;
+  }
+}
+
+async function verifyIdx(quizId) {
+  const index = ($('st-idx')||{}).value?.trim();
+  if (!index) { render('v-msg','<div class="alert alert-err">Please enter your index number.</div>'); return; }
+  const btn = $('vbtn');
+  btn.disabled = true; btn.textContent = 'Verifying…';
+  try {
+    const d = await apiGet('validateIndex', { quizId, index });
+    if (d.success) {
+      A.s.student = { index, name: d.studentName };
+      render('v-msg', `<div class="alert alert-ok">✓ Welcome, ${esc(d.studentName)}! Loading your quiz…</div>`);
+      setTimeout(startTaking, 1400);
+    } else {
+      render('v-msg', `<div class="alert alert-err">❌ ${esc(d.error||'Index number not found.')}</div>`);
+      btn.disabled = false; btn.textContent = 'Verify & Enter →';
+    }
+  } catch(e) {
+    render('v-msg', `<div class="alert alert-err">Error: ${esc(e.message)}</div>`);
+    btn.disabled = false; btn.textContent = 'Verify & Enter →';
+  }
+}
+
+// ================================================================
+// QUIZ TAKING ENGINE
+// ================================================================
+function startTaking() {
+  const quiz = A.s.currentQuiz;
+  if (!quiz || !quiz.questions?.length) { toast('Quiz has no questions','err'); navigate('/home'); return; }
+  A.s.qIdx     = 0;
+  A.s.answers  = quiz.questions.map(q => ({ questionId: q.id, answer: '' }));
+  A.s.startTime= new Date().toISOString();
+  A.s.timeLeft = (quiz.timeLimit||0) * 60;
+  if (A.s.timerID) { clearInterval(A.s.timerID); A.s.timerID = null; }
+  if (quiz.timeLimit > 0) {
+    A.s.timerID = setInterval(() => {
+      A.s.timeLeft--;
+      const t = $('qtimer');
+      if (t) {
+        t.textContent = '⏱ ' + fmtTime(A.s.timeLeft);
+        t.className = 'timer' + (A.s.timeLeft < 60 ? ' danger' : '');
+      }
+      if (A.s.timeLeft <= 0) { clearInterval(A.s.timerID); A.s.timerID = null; doSubmit(); }
+    }, 1000);
+  }
+  navigate('/take');
+  showTaking();
+}
+
+function showTaking() {
+  const quiz = A.s.currentQuiz;
+  if (!quiz) { navigate('/home'); return; }
+  const qi  = A.s.qIdx;
+  const q   = quiz.questions[qi];
+  const tot = quiz.questions.length;
+  const ans = A.s.answers[qi]?.answer || '';
+  const pct = ((qi + 1) / tot) * 100;
+
+  // Media
+  let mediaHtml = '';
+  if (q.questionMedia) {
+    const isYT = q.questionType === 'youtube'
+      || (q.questionMedia||'').includes('youtu');
+    if (isYT) {
+      const vid = ytId(q.questionMedia);
+      mediaHtml = vid
+        ? `<div class="q-media"><iframe src="https://www.youtube.com/embed/${vid}" allowfullscreen></iframe></div>`
+        : '';
+    } else {
+      mediaHtml = `<div class="q-media"><img src="${esc(q.questionMedia)}" alt="Question image" onerror="this.style.display='none'"></div>`;
+    }
+  }
+
+  // Answer input
+  let ansHtml = '';
+  if (q.answerType === 'mcq') {
+    ansHtml = `<div class="mcq-list">
+      ${(q.options||[]).map((opt,i) => `
+        <div class="mcq-opt${ans===String(i)?' sel':''}" onclick="pickMCQ(${i})">
+          <div class="mcq-letter">${'ABCDE'[i]}</div>
+          <span>${esc(opt)}</span>
+        </div>`).join('')}
+    </div>`;
+  } else if (q.answerType === 'numerical') {
+    ansHtml = `<div class="fg">
+      <label class="lbl">Your Answer (number)</label>
+      <input class="inp" id="nans" type="number" step="any" value="${esc(ans)}"
+        placeholder="Enter a number"
+        style="font-size:1.15rem;text-align:center;max-width:240px;margin:0 auto;display:block"
+        oninput="A.s.answers[A.s.qIdx].answer=this.value">
+    </div>`;
+  } else {
+    ansHtml = `<div class="fg">
+      <label class="lbl">Your Answer</label>
+      <input class="inp" id="tans" type="text" value="${esc(ans)}"
+        placeholder="Type your answer"
+        oninput="A.s.answers[A.s.qIdx].answer=this.value">
+    </div>`;
+  }
+
+  $('app').innerHTML = `<div class="main">
+    <div style="max-width:700px;margin:0 auto">
+      <div class="pbar"><div class="pfill" style="width:${pct}%"></div></div>
+      ${quiz.timeLimit > 0
+        ? `<div class="timer${A.s.timeLeft<60?' danger':''}" id="qtimer">⏱ ${fmtTime(A.s.timeLeft)}</div>`
+        : ''}
+      <div class="card">
+        <div class="q-num">Question ${qi+1} of ${tot}</div>
+        <div class="q-text">${esc(q.questionText)}</div>
+        ${mediaHtml}
+        <div id="ans-area">${ansHtml}</div>
+      </div>
+      <div class="q-nav">
+        <button class="btn btn-secondary" onclick="prevQ()" ${qi===0?'disabled':''}>← Previous</button>
+        <span class="q-nav-mid">${qi+1} / ${tot}</span>
+        ${qi < tot-1
+          ? `<button class="btn btn-primary" onclick="nextQ()">Next →</button>`
+          : `<button class="btn btn-primary" onclick="confirmSub()" style="background:#c9a227">Submit Quiz ✓</button>`}
+      </div>
+    </div>
+  </div>`;
+}
+
+function pickMCQ(i) { A.s.answers[A.s.qIdx].answer = String(i); showTaking(); }
+function prevQ()    { if(A.s.qIdx > 0)                        { A.s.qIdx--; showTaking(); } }
+function nextQ()    { if(A.s.qIdx < A.s.currentQuiz.questions.length-1) { A.s.qIdx++; showTaking(); } }
+
+function confirmSub() {
+  const blank = A.s.answers.filter(a => !a.answer).length;
+  if (blank > 0 && !confirm(`${blank} question${blank>1?'s are':' is'} unanswered. Submit anyway?`)) return;
+  doSubmit();
+}
+
+async function doSubmit() {
+  if (A.s.timerID) { clearInterval(A.s.timerID); A.s.timerID = null; }
+  $('app').innerHTML = `<div class="main"><div class="loading"><div class="spin"></div><p>Submitting your quiz…</p></div></div>`;
+  try {
+    const d = await apiPost('submitAttempt', {
+      quizId:       A.s.currentQuiz.id,
+      studentIndex: A.s.student?.index || '',
+      studentName:  A.s.student?.name  || 'Anonymous',
+      answers:      JSON.stringify(A.s.answers),
+      startTime:    A.s.startTime,
+      endTime:      new Date().toISOString()
+    });
+    if (!d.success) throw new Error(d.error || 'Submission failed');
+    A.s.lastRes = { ...d, quiz: A.s.currentQuiz, student: A.s.student };
+    navigate('/results');
+    showResults();
+  } catch(e) {
+    $('app').innerHTML = `<div class="main">
+      <div class="alert alert-err">Submission failed: ${esc(e.message)}</div>
+      <button class="btn btn-secondary" style="margin-top:1rem" onclick="doSubmit()">Retry</button>
+    </div>`;
+  }
+}
+
+// ================================================================
+// RESULTS PAGE
+// ================================================================
+function showResults() {
+  const res = A.s.lastRes;
+  if (!res) { navigate('/home'); return; }
+  const { score, total, percentage, gradedAnswers, quiz, student } = res;
+  const grade =
+    percentage >= 90 ? 'Outstanding! 🏆' :
+    percentage >= 75 ? 'Excellent! 🌟' :
+    percentage >= 60 ? 'Good Job! 👍' :
+    percentage >= 40 ? 'Keep Practicing 📖' : 'Needs Improvement 💪';
+
+  const review = (gradedAnswers||[]).map((a, i) => {
+    const q = quiz.questions[i];
+    if (!q) return '';
+    const opts = q.options || [];
+    const ua = q.answerType==='mcq'
+      ? (opts[parseInt(a.answer)] ?? '(no answer)')
+      : (a.answer || '(no answer)');
+    const ca = q.answerType==='mcq'
+      ? (opts[parseInt(a.correctAnswer)] ?? '')
+      : (a.correctAnswer || '');
+    const exp = a.explanation || {};
+    const expHtml = (exp.text || exp.image || exp.youtube) ? `
+      <div class="exp-box">
+        <strong>💡 Explanation:</strong>
+        ${exp.text ? `<span>${esc(exp.text)}</span>` : ''}
+        ${exp.image ? `<br><img src="${esc(exp.image)}" style="max-width:100%;margin-top:.5rem;border-radius:6px">` : ''}
+        ${exp.youtube && ytId(exp.youtube) ? `<br><iframe src="https://www.youtube.com/embed/${ytId(exp.youtube)}"
+          style="width:100%;height:200px;margin-top:.5rem;border-radius:6px;border:none" allowfullscreen></iframe>` : ''}
+      </div>` : '';
+    return `<div class="res-item">
+      <div style="color:var(--txt-m);font-size:.8rem;margin-bottom:.3rem">Q${i+1}</div>
+      <div style="margin-bottom:.6rem;color:var(--white)">${esc(q.questionText)}</div>
+      <div class="res-status ${a.correct?'res-ok':'res-ng'}">${a.correct?'✓ Correct':'✗ Incorrect'}</div>
+      <div style="font-size:.88rem;color:var(--txt-m)">
+        Your answer: <strong style="color:var(--txt)">${esc(String(ua))}</strong>
+        ${!a.correct && ca ? ` &nbsp;|&nbsp; Correct: <strong style="color:var(--green)">${esc(String(ca))}</strong>` : ''}
+      </div>
+      ${expHtml}
+    </div>`;
+  }).join('');
+
+  $('app').innerHTML = `<div class="main">
+    <div class="results-wrap">
+      <div class="score-center">
+        <div class="score-ring">
+          <div class="score-pct">${percentage}%</div>
+          <div class="score-lbl">Score</div>
+        </div>
+        <div class="score-grade">${grade}</div>
+        <div class="score-detail">
+          ${score} of ${total} correct
+          ${student?.name && student.name !== 'Anonymous' ? ` · ${esc(student.name)}` : ''}
+          ${student?.index ? ` (${esc(student.index)})` : ''}
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:1.2rem">Answer Review</h3>
+        ${review || '<p style="color:var(--txt-m)">No review data available.</p>'}
+      </div>
+      <div style="text-align:center;margin-top:2rem">
+        <button class="btn btn-primary" onclick="navigate('/home')">← Back to Quizzes</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ================================================================
+// ADMIN — LOGIN
+// ================================================================
+function showLogin() {
+  navBar();
+  $('app').innerHTML = `<div class="main">
+    <div style="max-width:380px;margin:3rem auto">
+      <div class="card">
+        <h2 style="text-align:center;margin-bottom:2rem">Admin Login</h2>
+        <div id="l-err"></div>
+        <div class="fg">
+          <label class="lbl">Password</label>
+          <input class="inp" id="apw" type="password" placeholder="Enter admin password"
+            onkeypress="if(event.key==='Enter')doLogin()">
+        </div>
+        <button class="btn btn-primary btn-full" onclick="doLogin()">Login</button>
+        <div style="text-align:center;margin-top:1rem">
+          <button class="btn btn-secondary btn-sm" onclick="navigate('/home')">← Back to Quizzes</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  setTimeout(() => $('apw')?.focus(), 100);
+}
+
+async function doLogin() {
+  const pw = ($('apw')||{}).value;
+  if (!pw) return;
+  const btn = document.querySelector('#app .btn-primary');
+  if (btn) { btn.disabled=true; btn.textContent='Checking…'; }
+  try {
+    const d = await apiPost('adminLogin', { password: pw });
+    if (d.success) {
+      A.adminPw = pw;
+      sessionStorage.setItem('ml_pw', pw);
+      navigate('/admin');
+    } else {
+      render('l-err', '<div class="alert alert-err">Invalid password. Please try again.</div>');
+      if (btn) { btn.disabled=false; btn.textContent='Login'; }
+    }
+  } catch(e) {
+    render('l-err', `<div class="alert alert-err">Error: ${esc(e.message)}</div>`);
+    if (btn) { btn.disabled=false; btn.textContent='Login'; }
+  }
+}
+
+// ================================================================
+// ADMIN — DASHBOARD
+// ================================================================
+async function showDash() {
+  $('app').innerHTML = `<div class="main"><div class="loading"><div class="spin"></div></div></div>`;
+  try {
+    const d = await apiPost('getAdminQuizzes', { password: A.adminPw });
+    if (!d.success) throw new Error(d.error || 'Unauthorized');
+    A.s.adminQuizzes = d.quizzes || [];
+    paintDash();
+  } catch(e) {
+    if (e.message.includes('Unauthorized')) {
+      A.adminPw = ''; sessionStorage.removeItem('ml_pw');
+      navigate('/admin/login'); return;
+    }
+    $('app').innerHTML = `<div class="main"><div class="alert alert-err">${esc(e.message)}</div></div>`;
+  }
+}
+
+function paintDash() {
+  const qs = A.s.adminQuizzes;
+  const tableRows = qs.map(q => `<tr>
+    <td><strong>${esc(q.title)}</strong></td>
+    <td class="hide-m">
+      <span class="badge ${q.category==='MathLab'?'bdg-mathlab':'bdg-open'}" style="border-radius:5px;margin:0">
+        ${esc(q.category||'Open')}
+      </span>
+    </td>
+    <td><span class="tag ${String(q.isActive)==='true'?'tag-on':'tag-off'}">
+      ${String(q.isActive)==='true'?'Active':'Inactive'}
+    </span></td>
+    <td class="hide-m">${q.timeLimit>0?q.timeLimit+' min':'Untimed'}</td>
+    <td>
+      <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+        <button class="btn btn-secondary btn-sm" onclick="navigate('/admin/quiz/${esc(q.id)}/edit')">Edit</button>
+        <button class="btn btn-secondary btn-sm" onclick="navigate('/admin/quiz/${esc(q.id)}/analytics')">📊</button>
+        <button class="btn btn-danger btn-sm" onclick="delQuiz('${esc(q.id)}','${esc(q.title)}')">✕</button>
+      </div>
+    </td>
+  </tr>`).join('');
+
+  $('app').innerHTML = `<div class="main">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2rem;flex-wrap:wrap;gap:1rem">
+      <h2>Admin Dashboard</h2>
+      <div style="display:flex;gap:.7rem;flex-wrap:wrap">
+        <button class="btn btn-secondary btn-sm" onclick="navigate('/home')">View Site ↗</button>
+        <button class="btn btn-primary" onclick="navigate('/admin/quiz/new')">+ New Quiz</button>
+      </div>
+    </div>
+    ${!qs.length
+      ? `<div class="empty">
+          <div class="empty-ico">📋</div>
+          <h3>No quizzes yet</h3>
+          <p style="margin-top:.5rem">Create your first quiz to get started.</p>
+          <button class="btn btn-primary" style="margin-top:1.5rem" onclick="navigate('/admin/quiz/new')">+ Create First Quiz</button>
+         </div>`
+      : `<div class="card" style="padding:0;overflow:hidden">
+          <div style="overflow-x:auto">
+            <table class="atbl">
+              <thead><tr>
+                <th>Title</th><th class="hide-m">Type</th><th>Status</th><th class="hide-m">Time</th><th>Actions</th>
+              </tr></thead>
+              <tbody>${tableRows}</tbody>
+            </table>
+          </div>
+        </div>`}
+    <div style="text-align:right;margin-top:1.5rem">
+      <button class="btn btn-secondary btn-sm" onclick="navigate('/setup')" style="font-size:.75rem;color:var(--txt-m)">
+        ⚙ Change Script URL
+      </button>
+    </div>
+  </div>`;
+}
+
+async function delQuiz(id, title) {
+  if (!confirm(`Archive quiz "${title}"?\n\nIt will be hidden from students but data is preserved.`)) return;
+  try {
+    const d = await apiPost('deleteQuiz', { password: A.adminPw, quizId: id });
+    if (d.success) { toast('Quiz archived', 'ok'); await showDash(); }
+    else throw new Error(d.error);
+  } catch(e) { toast('Error: ' + e.message, 'err'); }
+}
+
+// ================================================================
+// ADMIN — QUIZ EDITOR
+// ================================================================
+async function showEditor(id) {
+  $('app').innerHTML = `<div class="main"><div class="loading"><div class="spin"></div></div></div>`;
+  A.s.editQs = []; A.s.editStudents = []; A.s.editQuiz = null;
+
+  if (id) {
+    try {
+      const [dAdmin, dQuiz, dStudents] = await Promise.all([
+        apiPost('getAdminQuizzes', { password: A.adminPw }),
+        apiGet('getQuiz', { id }),
+        apiPost('getStudents', { password: A.adminPw, quizId: id })
+      ]);
+      const meta = (dAdmin.quizzes||[]).find(q => q.id === id);
+      A.s.editQuiz = meta ? { ...meta, id } : { id };
+      A.s.editQs   = (dQuiz.quiz?.questions||[]).map(q => ({
+        ...q,
+        options:       q.options || ['','','',''],
+        correctAnswer: String(q.correctAnswer ?? '0'),
+        explanation:   q.explanation || {}
+      }));
+      A.s.editStudents = dStudents.students || [];
+    } catch(e) {
+      $('app').innerHTML = `<div class="main"><div class="alert alert-err">${esc(e.message)}</div></div>`;
+      return;
+    }
+  }
+  paintEditor(id);
+}
+
+function paintEditor(id) {
+  const q = A.s.editQuiz;
+  $('app').innerHTML = `<div class="main">
+    <div style="display:flex;align-items:center;gap:1rem;margin-bottom:2rem;flex-wrap:wrap">
+      <button class="btn btn-secondary btn-sm" onclick="navigate('/admin')">← Dashboard</button>
+      <h2>${id ? 'Edit Quiz' : 'Create New Quiz'}</h2>
+    </div>
+
+    <div class="card" style="margin-bottom:1.4rem">
+      <h3 style="margin-bottom:1.2rem">Quiz Details</h3>
+      <div class="fg">
+        <label class="lbl">Quiz Title *</label>
+        <input class="inp" id="et" type="text" value="${esc(q?.title||'')}" placeholder="e.g. Chapter 5 Algebra Quiz">
+      </div>
+      <div class="fg">
+        <label class="lbl">Description</label>
+        <textarea class="tex" id="ed" rows="2" placeholder="Brief description for students…">${esc(q?.description||'')}</textarea>
+      </div>
+      <div class="frow">
+        <div class="fg">
+          <label class="lbl">Category *</label>
+          <select class="sel" id="ec" onchange="paintStudSection()">
+            <option value="Open"    ${(!q||q.category==='Open')?'selected':''}>Open (Anyone Can Access)</option>
+            <option value="MathLab" ${q?.category==='MathLab'?'selected':''}>MathLab (Index Required)</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label class="lbl">Status</label>
+          <select class="sel" id="eas">
+            <option value="true"  ${String(q?.isActive)!=='false'?'selected':''}>Active (Visible to Students)</option>
+            <option value="false" ${String(q?.isActive)==='false'?'selected':''}>Inactive (Hidden)</option>
+          </select>
+        </div>
+      </div>
+      <div class="frow">
+        <div class="fg">
+          <label class="lbl">Time Limit (minutes, 0 = unlimited)</label>
+          <input class="inp" id="etl" type="number" min="0" value="${q?.timeLimit||0}">
+        </div>
+        <div class="fg">
+          <label class="lbl">Attempt Limit per Student (0 = unlimited)</label>
+          <input class="inp" id="eal" type="number" min="0" value="${q?.attemptLimit||0}">
+        </div>
+      </div>
+    </div>
+
+    <div id="stud-sec"></div>
+
+    <div class="card" style="margin-bottom:1.4rem">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.2rem">
+        <h3>Questions</h3>
+        <button class="btn btn-secondary btn-sm" onclick="addQ()">+ Add Question</button>
+      </div>
+      <div id="q-area">${paintQs()}</div>
+      ${!A.s.editQs.length
+        ? `<div style="text-align:center;color:var(--txt-m);padding:2rem 0">
+             No questions yet. Click "+ Add Question" to start.
+           </div>` : ''}
+    </div>
+
+    <div style="display:flex;gap:1rem;justify-content:flex-end;flex-wrap:wrap">
+      <button class="btn btn-secondary" onclick="navigate('/admin')">Cancel</button>
+      <button class="btn btn-primary" id="savebtn" onclick="saveQuiz('${id||''}')">
+        ${id ? 'Save Changes' : 'Create Quiz'}
+      </button>
+    </div>
+  </div>`;
+  paintStudSection();
+}
+
+// ── Student Section ───────────────────────────────────────────────
+function paintStudSection() {
+  const cat = ($('ec')||{}).value || A.s.editQuiz?.category || 'Open';
+  if (cat !== 'MathLab') { render('stud-sec',''); return; }
+  const ss = A.s.editStudents;
+  render('stud-sec', `<div class="card" style="margin-bottom:1.4rem">
+    <h3 style="margin-bottom:.4rem">Student Index List</h3>
+    <p style="color:var(--txt-m);font-size:.88rem;margin-bottom:1.2rem">
+      Upload a CSV file: Column 1 = Index Number, Column 2 = Student Name. First row is the header row.
+    </p>
+    <div class="csv-drop" id="cdrop"
+      onclick="$('csvfile').click()"
+      ondragover="event.preventDefault();this.classList.add('drag-over')"
+      ondragleave="this.classList.remove('drag-over')"
+      ondrop="dropCSV(event)">
+      <div style="font-size:1.5rem;margin-bottom:.4rem">📄</div>
+      <div>Click to upload CSV or drag & drop here</div>
+      <div style="font-size:.78rem;margin-top:.3rem">Format: IndexNumber, StudentName (with header row)</div>
+      <input type="file" id="csvfile" accept=".csv,.txt" style="display:none" onchange="fileCSV(this)">
+    </div>
+    <div id="csv-prev">
+      ${ss.length > 0 ? studTable(ss) : ''}
+    </div>
+  </div>`);
+}
+
+function studTable(ss) {
+  return `<div style="margin-top:1rem">
+    <div style="font-size:.83rem;color:var(--txt-m);margin-bottom:.5rem">${ss.length} student${ss.length!==1?'s':''} loaded</div>
+    <div style="max-height:200px;overflow-y:auto;border:1px solid var(--navy-bdr);border-radius:8px">
+      <table class="atbl">
+        <thead><tr><th>Index Number</th><th>Student Name</th></tr></thead>
+        <tbody>
+          ${ss.slice(0,80).map(s=>`<tr>
+            <td>${esc(String(s.indexNumber))}</td>
+            <td>${esc(s.studentName)}</td>
+          </tr>`).join('')}
+          ${ss.length>80?`<tr><td colspan="2" style="text-align:center;color:var(--txt-m)">… and ${ss.length-80} more</td></tr>`:''}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function fileCSV(input) {
+  const f = input.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = e => loadCSV(e.target.result);
+  r.readAsText(f);
+}
+function dropCSV(e) {
+  e.preventDefault();
+  $('cdrop')?.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => loadCSV(ev.target.result);
+  r.readAsText(f);
+}
+function loadCSV(text) {
+  A.s.editStudents = csvParse(text);
+  render('csv-prev',
+    `<div class="alert alert-ok" style="margin-top:1rem">✓ ${A.s.editStudents.length} students loaded</div>`
+    + studTable(A.s.editStudents));
+}
+
+// ── Question Builder ──────────────────────────────────────────────
+function addQ() {
+  A.s.editQs.push({
+    id: 'new_' + Date.now(),
+    questionText: '', questionType: 'text', questionMedia: '',
+    answerType: 'mcq', options: ['','','',''],
+    correctAnswer: '0', explanation: {}
+  });
+  render('q-area', paintQs());
+  // scroll to new question
+  const cards = document.querySelectorAll('.qb-card');
+  if (cards.length) cards[cards.length-1].scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function removeQ(i) {
+  if (!confirm('Remove this question?')) return;
+  A.s.editQs.splice(i, 1);
+  render('q-area', paintQs());
+}
+
+function moveQ(i, dir) {
+  const j = i + dir;
+  if (j < 0 || j >= A.s.editQs.length) return;
+  [A.s.editQs[i], A.s.editQs[j]] = [A.s.editQs[j], A.s.editQs[i]];
+  render('q-area', paintQs());
+}
+
+function setQF(i, f, v)  { A.s.editQs[i][f] = v; if (f==='answerType'||f==='questionType') render('q-area', paintQs()); }
+function setOpt(qi,oi,v) { A.s.editQs[qi].options[oi] = v; }
+function setCA(qi, v)    { A.s.editQs[qi].correctAnswer = String(v); }
+function setExp(qi,f,v)  { if (!A.s.editQs[qi].explanation) A.s.editQs[qi].explanation={}; A.s.editQs[qi].explanation[f] = v; }
+
+function paintQs() {
+  if (!A.s.editQs.length) return '';
+  return A.s.editQs.map((q, i) => paintQForm(q, i)).join('');
+}
+
+function paintQForm(q, i) {
+  const tot   = A.s.editQs.length;
+  const ALPHA = 'ABCDE';
+  const opts  = (q.options||['','','','']).map((o,oi) => `
+    <div class="opt-row">
+      <input type="radio" class="opt-radio" name="ca${i}" value="${oi}"
+        ${q.correctAnswer===String(oi)?'checked':''}
+        onchange="setCA(${i},'${oi}')">
+      <span class="opt-letter">${ALPHA[oi]}.</span>
+      <input class="inp" type="text" value="${esc(o)}" placeholder="Option ${ALPHA[oi]}"
+        style="flex:1" oninput="setOpt(${i},${oi},this.value)">
+    </div>`).join('');
+
+  const mediaField = q.questionType !== 'text' ? `
+    <div class="fg">
+      <label class="lbl">${q.questionType==='youtube'?'YouTube Video URL':'Image URL'}</label>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <input class="inp" type="url" value="${esc(q.questionMedia||'')}"
+          placeholder="${q.questionType==='youtube'?'https://youtube.com/watch?v=...':'https://...'}"
+          style="flex:1;min-width:200px"
+          oninput="setQF(${i},'questionMedia',this.value)">
+        ${q.questionType==='image' ? `
+          <button class="btn btn-secondary btn-sm" onclick="$('imgup${i}').click()">Upload Image</button>
+          <input type="file" id="imgup${i}" accept="image/*" style="display:none" onchange="uploadMedia(${i},this)">
+        ` : ''}
+      </div>
+    </div>` : '';
+
+  const answerField = q.answerType==='mcq' ? `
+    <div class="fg">
+      <label class="lbl">Answer Options <span style="font-weight:400;text-transform:none;font-size:.75rem">(select the correct answer with the radio button)</span></label>
+      ${opts}
+      <button class="btn btn-secondary btn-sm" style="margin-top:.4rem"
+        onclick="A.s.editQs[${i}].options.push('');render('q-area',paintQs())">+ Add Option</button>
+    </div>` :
+    q.answerType==='numerical' ? `
+    <div class="fg">
+      <label class="lbl">Correct Answer (number)</label>
+      <input class="inp" type="number" step="any" value="${esc(String(q.correctAnswer||''))}"
+        onchange="setCA(${i},this.value)" placeholder="e.g. 42.5" style="max-width:240px">
+    </div>` :
+    `<div class="fg">
+      <label class="lbl">Correct Answer (case-insensitive match)</label>
+      <input class="inp" type="text" value="${esc(String(q.correctAnswer||''))}"
+        onchange="setCA(${i},this.value)" placeholder="e.g. photosynthesis" style="max-width:360px">
+    </div>`;
+
+  const exp = q.explanation || {};
+  return `<div class="qb-card">
+    <div class="qb-hdr">
+      <strong style="color:var(--gold)">Question ${i+1}</strong>
+      <div style="display:flex;gap:.4rem">
+        <button class="btn btn-secondary btn-sm" onclick="moveQ(${i},-1)" title="Move up"  ${i===0?'disabled':''}>↑</button>
+        <button class="btn btn-secondary btn-sm" onclick="moveQ(${i}, 1)" title="Move down" ${i===tot-1?'disabled':''}>↓</button>
+        <button class="btn btn-danger    btn-sm" onclick="removeQ(${i})"  title="Remove">✕</button>
+      </div>
+    </div>
+    <div class="fg">
+      <label class="lbl">Question Text *</label>
+      <textarea class="tex" rows="2" placeholder="Enter your question…"
+        onchange="setQF(${i},'questionText',this.value)">${esc(q.questionText||'')}</textarea>
+    </div>
+    <div class="frow">
+      <div class="fg">
+        <label class="lbl">Question Type</label>
+        <select class="sel" onchange="setQF(${i},'questionType',this.value)">
+          <option value="text"    ${q.questionType==='text'   ?'selected':''}>Text Only</option>
+          <option value="image"   ${q.questionType==='image'  ?'selected':''}>Image</option>
+          <option value="youtube" ${q.questionType==='youtube'?'selected':''}>YouTube Video</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label class="lbl">Answer Type</label>
+        <select class="sel" onchange="setQF(${i},'answerType',this.value)">
+          <option value="mcq"       ${q.answerType==='mcq'      ?'selected':''}>Multiple Choice (MCQ)</option>
+          <option value="numerical" ${q.answerType==='numerical'?'selected':''}>Numerical Input</option>
+          <option value="text"      ${q.answerType==='text'     ?'selected':''}>Short Text</option>
+        </select>
+      </div>
+    </div>
+    ${mediaField}
+    ${answerField}
+    <details>
+      <summary style="cursor:pointer;color:var(--txt-m);font-size:.83rem;user-select:none;margin-top:.2rem">
+        💡 Add Explanation (optional — shown after submission)
+      </summary>
+      <div style="margin-top:.8rem;padding-top:.8rem;border-top:1px solid var(--navy-bdr)">
+        <div class="fg">
+          <label class="lbl">Explanation Text</label>
+          <textarea class="tex" rows="2" placeholder="Explain the correct answer…"
+            onchange="setExp(${i},'text',this.value)">${esc(exp.text||'')}</textarea>
+        </div>
+        <div class="frow">
+          <div class="fg">
+            <label class="lbl">Explanation Image URL</label>
+            <input class="inp" type="url" value="${esc(exp.image||'')}"
+              oninput="setExp(${i},'image',this.value)" placeholder="https://…">
+          </div>
+          <div class="fg">
+            <label class="lbl">Explanation YouTube URL</label>
+            <input class="inp" type="url" value="${esc(exp.youtube||'')}"
+              oninput="setExp(${i},'youtube',this.value)" placeholder="https://youtube.com/…">
+          </div>
+        </div>
+      </div>
+    </details>
+  </div>`;
+}
+
+async function uploadMedia(qi, input) {
+  const f = input.files[0]; if (!f) return;
+  if (f.size > 5 * 1024 * 1024) { toast('Max file size is 5 MB', 'err'); return; }
+  toast('Uploading image…');
+  const r = new FileReader();
+  r.onload = async e => {
+    const b64 = e.target.result.split(',')[1];
+    try {
+      const d = await apiPost('uploadFile', {
+        password: A.adminPw, fileData: b64, fileName: f.name, mimeType: f.type
+      });
+      if (d.success) {
+        A.s.editQs[qi].questionMedia = d.url;
+        render('q-area', paintQs());
+        toast('Image uploaded!', 'ok');
+      } else throw new Error(d.error);
+    } catch(ex) { toast('Upload failed: ' + ex.message, 'err'); }
+  };
+  r.readAsDataURL(f);
+}
+
+async function saveQuiz(id) {
+  const title   = ($('et')||{}).value?.trim();
+  const cat     = ($('ec')||{}).value;
+  const desc    = ($('ed')||{}).value?.trim() || '';
+  const tl      = parseInt(($('etl')||{}).value) || 0;
+  const al      = parseInt(($('eal')||{}).value) || 0;
+  const isActive= ($('eas')||{}).value ?? 'true';
+
+  if (!title)            { toast('Please enter a quiz title', 'err'); return; }
+  if (!A.s.editQs.length){ toast('Add at least one question', 'err'); return; }
+
+  for (let i = 0; i < A.s.editQs.length; i++) {
+    const q = A.s.editQs[i];
+    if (!q.questionText.trim()) { toast(`Question ${i+1}: Please enter question text`, 'err'); return; }
+    if (q.answerType === 'mcq' && q.options.filter(o=>o.trim()).length < 2) {
+      toast(`Question ${i+1}: Add at least 2 MCQ options`, 'err'); return;
+    }
+    if ((q.answerType === 'numerical' || q.answerType === 'text') && !String(q.correctAnswer).trim()) {
+      toast(`Question ${i+1}: Please enter the correct answer`, 'err'); return;
+    }
+  }
+
+  const btn = $('savebtn');
+  btn.disabled = true; btn.textContent = 'Saving…';
+
+  const payload = {
+    password: A.adminPw, title, description: desc, category: cat,
+    timeLimit: tl, attemptLimit: al, isActive,
+    questions: JSON.stringify(A.s.editQs.map(q => ({
+      questionText:  q.questionText,
+      questionType:  q.questionType,
+      questionMedia: q.questionMedia || '',
+      answerType:    q.answerType,
+      options:       q.options || [],
+      correctAnswer: String(q.correctAnswer),
+      explanation:   q.explanation || {}
+    })))
+  };
+
+  try {
+    let d, newId;
+    if (id) {
+      payload.quizId = id;
+      d = await apiPost('updateQuiz', payload);
+      newId = id;
+    } else {
+      d = await apiPost('createQuiz', payload);
+      newId = d.id;
+    }
+    if (!d.success) throw new Error(d.error);
+
+    if (cat === 'MathLab' && A.s.editStudents.length > 0) {
+      await apiPost('uploadStudents', {
+        password: A.adminPw, quizId: newId,
+        students: JSON.stringify(A.s.editStudents)
+      });
+    }
+
+    toast(id ? 'Quiz updated successfully!' : 'Quiz created successfully!', 'ok');
+    setTimeout(() => navigate('/admin'), 1000);
+  } catch(e) {
+    toast('Error: ' + e.message, 'err');
+    btn.disabled = false;
+    btn.textContent = id ? 'Save Changes' : 'Create Quiz';
+  }
+}
+
+// ================================================================
+// ADMIN — ANALYTICS
+// ================================================================
+async function showAnalytics(quizId) {
+  $('app').innerHTML = `<div class="main"><div class="loading"><div class="spin"></div></div></div>`;
+  try {
+    const d = await apiPost('getAnalytics', { password: A.adminPw, quizId });
+    if (!d.success) throw new Error(d.error);
+    const { quiz, stats, attempts } = d;
+
+    const attemptRows = attempts.map(a => `<tr>
+      <td>${esc(String(a.studentIndex||'—'))}</td>
+      <td>${esc(a.studentName||'Anonymous')}</td>
+      <td style="font-weight:700">${a.score}/${a.total}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:.7rem">
+          <div style="flex:1;min-width:70px;height:6px;background:var(--navy-bdr);border-radius:3px;overflow:hidden">
+            <div style="height:100%;width:${a.percentage}%;background:${Number(a.percentage)>=50?'var(--green)':'var(--red)'};border-radius:3px"></div>
+          </div>
+          <span style="min-width:38px;text-align:right;font-size:.85rem;font-weight:700;color:${Number(a.percentage)>=50?'var(--green)':'var(--red)'}">
+            ${a.percentage}%
+          </span>
+        </div>
+      </td>
+      <td style="color:var(--txt-m);font-size:.78rem;white-space:nowrap">
+        ${a.timestamp ? new Date(a.timestamp).toLocaleString() : '—'}
+      </td>
+    </tr>`).join('');
+
+    $('app').innerHTML = `<div class="main">
+      <div style="display:flex;align-items:center;gap:1rem;margin-bottom:2rem;flex-wrap:wrap">
+        <button class="btn btn-secondary btn-sm" onclick="navigate('/admin')">← Dashboard</button>
+        <div>
+          <h2>${esc(quiz?.title||'Analytics')}</h2>
+          <div style="font-size:.83rem;color:var(--txt-m);margin-top:.2rem">
+            ${quiz?.category==='MathLab'?'🔒 MathLab Quiz':'🌐 Open Quiz'}
+          </div>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-val">${stats.total}</div>
+          <div class="stat-lbl">Total Attempts</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val">${stats.avgPct}%</div>
+          <div class="stat-lbl">Average Score</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" style="color:var(--green)">${stats.passed}</div>
+          <div class="stat-lbl">Passed (≥ 50%)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" style="color:var(--red)">${stats.failed}</div>
+          <div class="stat-lbl">Below 50%</div>
+        </div>
+      </div>
+      ${!attempts.length
+        ? `<div class="empty"><div class="empty-ico">📊</div><h3>No attempts yet</h3>
+           <p style="margin-top:.5rem">Share this quiz with students to see results here.</p></div>`
+        : `<div class="card" style="padding:0;overflow:hidden">
+            <div style="overflow-x:auto">
+              <table class="atbl">
+                <thead><tr>
+                  <th>Index</th><th>Name</th><th>Score</th><th>Percentage</th><th class="hide-m">Time</th>
+                </tr></thead>
+                <tbody>${attemptRows}</tbody>
+              </table>
+            </div>
+          </div>`}
+      <div style="display:flex;gap:.7rem;margin-top:1.5rem;flex-wrap:wrap">
+        <button class="btn btn-secondary" onclick="navigate('/admin/quiz/${esc(quizId)}/edit')">Edit Quiz</button>
+        <button class="btn btn-secondary" onclick="exportCSV('${esc(quizId)}')">⬇ Export CSV</button>
+      </div>
+    </div>`;
+  } catch(e) {
+    $('app').innerHTML = `<div class="main">
+      <div class="alert alert-err">${esc(e.message)}</div>
+      <button class="btn btn-secondary" style="margin-top:1rem" onclick="navigate('/admin')">← Back</button>
+    </div>`;
+  }
+}
+
+async function exportCSV(quizId) {
+  try {
+    const d = await apiPost('getAnalytics', { password: A.adminPw, quizId });
+    if (!d.success) throw new Error(d.error);
+    const rows = [
+      ['Index Number', 'Student Name', 'Score', 'Total', 'Percentage', 'Timestamp'],
+      ...d.attempts.map(a => [a.studentIndex, a.studentName, a.score, a.total, a.percentage+'%', a.timestamp||''])
+    ];
+    const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url; a.download = `mathlab_results_${quizId}.csv`;
+    a.click(); URL.revokeObjectURL(url);
+    toast('CSV exported!', 'ok');
+  } catch(e) { toast('Export failed: ' + e.message, 'err'); }
+}
+</script>
+</body>
+</html>
